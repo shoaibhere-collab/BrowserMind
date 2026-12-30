@@ -13,3 +13,5 @@ run_result.json
 .env
 .env.*
 *.log
+
+.vercel

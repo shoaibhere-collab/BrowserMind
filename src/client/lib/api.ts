@@ -159,10 +159,15 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   }
   const body = await parseJson(response)
   if (!response.ok) {
-    const message =
+    const hasBackendError =
       typeof body === 'object' && body !== null && 'error' in body
+    if (response.status === 404 && !hasBackendError) {
+      throw new Error('Backend unavailable. Check the API URL and network connection.')
+    }
+    const message =
+      hasBackendError
         ? String((body as { error: unknown }).error)
-        : response.statusText
+        : response.statusText || 'Backend unavailable. Check the API URL and network connection.'
     throw new Error(message)
   }
   return body
@@ -187,6 +192,11 @@ export async function generatePlan(task: string, consentId?: string): Promise<Pl
   const body = await parseJson(response)
 
   if (!response.ok) {
+    const hasBackendError =
+      typeof body === 'object' && body !== null && 'error' in body
+    if (response.status === 404 && !hasBackendError) {
+      throw new Error('Backend unavailable. Check the API URL and network connection.')
+    }
     if (
       response.status === 403 &&
       typeof body === 'object' &&
@@ -203,9 +213,9 @@ export async function generatePlan(task: string, consentId?: string): Promise<Pl
     }
 
     const message =
-      typeof body === 'object' && body !== null && 'error' in body
+      hasBackendError
         ? String((body as { error: unknown }).error)
-        : response.statusText
+        : response.statusText || 'Backend unavailable. Check the API URL and network connection.'
     throw new Error(message)
   }
 
