@@ -32,6 +32,15 @@ Browser (React + Vite)
 - `src/server/services`: planning, validation, execution, storage, and consent.
 - `src/server/middleware`: error and not-found handling.
 
+## How It Works
+
+1. The user enters a task.
+2. BrowserMind generates a validated plan.
+3. The user reviews and runs the plan.
+4. Risky steps pause for approval.
+5. The browser executor runs each step.
+6. Progress, logs, screenshots, and results are shown.
+
 ## Tech Stack
 
 - Frontend: React 19, Vite, Tailwind CSS, Motion.
