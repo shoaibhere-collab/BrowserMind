@@ -2,14 +2,17 @@
 
 This guide targets a zero-budget portfolio demo using Vercel for the frontend and Railway for the backend.
 
-## Vercel
+## Vercel (frontend only)
 
 1. Import the repository in Vercel.
-2. Keep the default Vite build.
-3. Update `vercel.json` and replace `your-railway-backend.up.railway.app` with the Railway backend URL.
-4. Deploy.
+2. Build command: `npm run build:client`.
+3. Output directory: `dist/client`.
+4. Do not set `VITE_AUTH_TOKEN`; browser bundles cannot keep secrets.
+5. Optional: set `VITE_API_BASE_URL` to the backend URL instead of relying on rewrites.
+6. Update `vercel.json` and replace `your-railway-backend.up.railway.app` with the Railway backend URL.
+7. Deploy.
 
-Vercel rewrites `/api/*` requests to Railway.
+Vercel serves the Vite build and rewrites `/api/*` requests to Railway.
 
 ## Railway
 
@@ -33,12 +36,12 @@ Backend:
 - `ALLOWED_ORIGINS`: Vercel frontend URL.
 - `FRONTEND_URL`: Vercel frontend URL.
 - `STORAGE_LOCAL_DIR`: mounted Railway volume path.
-- `AUTH_TOKEN`: optional API protection. If set, also set `VITE_AUTH_TOKEN` in Vercel.
+- `AUTH_TOKEN`: leave unset for frontend-only Vercel deployments; browser code cannot send a private token.
 - `DATA_DIR` or `BROWSER_DATA_DIR`: optional data directory.
 
 Frontend:
 
-- `VITE_AUTH_TOKEN`: optional. Must match backend `AUTH_TOKEN`.
+- `VITE_API_BASE_URL`: optional backend URL. No authentication token is exposed to the browser.
 
 ## Memory and Free-Tier Limits
 

@@ -26,7 +26,8 @@ import {
   createTaskStreamTicket,
   type PlanStep,
   type TaskRecord,
-  type TaskStatus
+  type TaskStatus,
+  getApiBaseUrl
 } from '../lib/api'
 
 function StatCard({ label, value, hint }: { label: string; value: string | number; hint: string }) {
@@ -103,7 +104,21 @@ export function TaskPage() {
           setStreamConnected(state === 'open')
         }
       },
-      { getTicket: async () => (await createTaskStreamTicket(taskId)).ticket }
+      {
+        getTicket: async () => (await createTaskStreamTicket(taskId)).ticket,
+        location: (() => {
+          const base = getApiBaseUrl()
+          if (!base) {
+            return undefined
+          }
+          try {
+            const parsed = new URL(base)
+            return { protocol: parsed.protocol, host: parsed.host }
+          } catch {
+            return undefined
+          }
+        })()
+      }
     )
 
     return stop

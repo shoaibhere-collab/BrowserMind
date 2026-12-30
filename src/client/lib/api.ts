@@ -113,12 +113,27 @@ function toCanonicalPlanStep(step: PlanStep): Record<string, unknown> {
   }
 }
 
-const authToken = import.meta.env.VITE_AUTH_TOKEN as string | undefined
+export function getApiBaseUrl(): string {
+  const value =
+    import.meta.env.VITE_API_BASE_URL ??
+    import.meta.env.VITE_API_URL ??
+    import.meta.env.VITE_API_BASE ??
+    import.meta.env.VITE_BACKEND_URL
+  return typeof value === 'string' ? value.trim().replace(/\/+$/, '') : ''
+}
+
+export function apiUrl(path: string): string {
+  const base = getApiBaseUrl()
+  if (!base) {
+    return path
+  }
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  return `${base}${normalizedPath}`
+}
 
 function headers(extra?: HeadersInit): HeadersInit {
   return {
     'Content-Type': 'application/json',
-    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
     ...extra
   }
 }
@@ -136,7 +151,12 @@ async function parseJson(response: Response): Promise<unknown> {
 }
 
 async function request(path: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(path, init)
+  let response: Response
+  try {
+    response = await fetch(apiUrl(path), init)
+  } catch {
+    throw new Error('Backend unavailable. Check the API URL and network connection.')
+  }
   const body = await parseJson(response)
   if (!response.ok) {
     const message =
@@ -154,11 +174,16 @@ export async function generatePlan(task: string, consentId?: string): Promise<Pl
     requestBody.consentId = consentId
   }
 
-  const response = await fetch('/api/plan', {
-    method: 'POST',
-    headers: headers(),
-    body: JSON.stringify(requestBody)
-  })
+  let response: Response
+  try {
+    response = await fetch(apiUrl('/api/plan'), {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify(requestBody)
+    })
+  } catch {
+    throw new Error('Backend unavailable. Check the API URL and network connection.')
+  }
   const body = await parseJson(response)
 
   if (!response.ok) {
@@ -397,11 +422,11 @@ export async function listTaskArtifacts(taskId: string): Promise<ArtifactRecord[
 }
 
 export function taskArtifactDownloadUrl(taskId: string, artifactId: string): string {
-  return `/api/tasks/${encodeURIComponent(taskId)}/artifacts/${encodeURIComponent(artifactId)}/download`
+  return apiUrl(`/api/tasks/${encodeURIComponent(taskId)}/artifacts/${encodeURIComponent(artifactId)}/download`)
 }
 
 export function taskArtifactPreviewUrl(taskId: string, artifactId: string): string {
-  return `/api/tasks/${encodeURIComponent(taskId)}/artifacts/${encodeURIComponent(artifactId)}/preview`
+  return apiUrl(`/api/tasks/${encodeURIComponent(taskId)}/artifacts/${encodeURIComponent(artifactId)}/preview`)
 }
 
 export async function getTaskArtifact(taskId: string, artifactId: string): Promise<ArtifactRecord> {

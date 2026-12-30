@@ -1,4 +1,5 @@
 import type { PendingApproval, TaskRecord, TaskStatus } from './api'
+import { getApiBaseUrl } from './api'
 
 export type TaskStepStatus =
   | 'running'
@@ -71,8 +72,19 @@ export function buildTaskStreamUrl(
   taskId: string,
   options: { location?: TaskStreamLocation; ticket?: string } = {}
 ): string {
+  const envBase = getApiBaseUrl()
+  let envLocation: TaskStreamLocation | null = null
+  if (envBase) {
+    try {
+      const parsed = new URL(envBase)
+      envLocation = { protocol: parsed.protocol, host: parsed.host }
+    } catch {
+      envLocation = null
+    }
+  }
   const location =
     options.location ??
+    envLocation ??
     (typeof window !== 'undefined'
       ? window.location
       : { protocol: 'http:', host: '127.0.0.1:3000' })

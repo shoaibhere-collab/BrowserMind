@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import type { PlanStep, TaskRecord } from '@/lib/api'
+import { apiUrl } from '@/lib/api'
 import { StatusBadge } from './StatusBadge'
 
 function formatTimestamp(value: number | null): string {
@@ -199,7 +200,7 @@ export function ResultSummary({ task }: { task: TaskRecord | null }) {
                         const screenshotUrl =
                           resultValue(result, 'screenshotUrl') ||
                           (result && typeof result === 'object' && !Array.isArray(result) && typeof (result as { screenshotArtifactId?: unknown }).screenshotArtifactId === 'string'
-                            ? `/api/tasks/${encodeURIComponent(task.taskId)}/artifacts/${encodeURIComponent((result as { screenshotArtifactId: string }).screenshotArtifactId)}/download`
+                            ? apiUrl(`/api/tasks/${encodeURIComponent(task.taskId)}/artifacts/${encodeURIComponent((result as { screenshotArtifactId: string }).screenshotArtifactId)}/download`)
                             : null)
                         return screenshotUrl ? (
                           <img
