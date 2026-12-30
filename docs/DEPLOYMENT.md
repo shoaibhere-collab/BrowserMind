@@ -50,3 +50,17 @@ Playwright Chromium is memory-heavy. A free Railway instance may fail under conc
 - Do not put API keys in `vercel.json` or `railway.json`.
 - Keep `BROWSERMIND_TEST_MODE` unset in production.
 - Keep `BROWSERMIND_ALLOW_LOCALHOST` unset in production.
+
+## Google Cloud Run
+
+Use the included Dockerfile. Configure Cloud Run with:
+
+- Minimum 1 GiB memory.
+- Concurrency set to 1.
+- One instance for the browser singleton.
+- Request timeout long enough for browser tasks.
+- `HOST=0.0.0.0` and Cloud Run's `PORT`.
+- `GEMINI_API_KEY`, `ALLOWED_HOSTS`, `PUBLIC_HOST`, `ALLOWED_ORIGINS`, and `FRONTEND_URL`.
+- `STORAGE_LOCAL_DIR` only if a mounted volume is used.
+
+JSON storage and screenshots are ephemeral on Cloud Run unless persistent storage is mounted.
