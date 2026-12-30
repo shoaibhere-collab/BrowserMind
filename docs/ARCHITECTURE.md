@@ -69,6 +69,17 @@ BrowserMind is a client-server application. The React frontend sends task and ap
 - PostgreSQL is used when `DB_PROVIDER=postgres` and `DATABASE_URL` or `POSTGRES_URL` is set.
 - Artifact storage can use local disk or S3-compatible providers.
 
+## Capability Status
+
+- Implemented in source: task lifecycle, plan validation, Gemini planning, consent, approvals, Playwright execution, screenshots, replanning, JSON storage, PostgreSQL storage code, and S3-compatible storage code.
+- Automated tests: task lifecycle, approval, replanning, security, browser, storage, and client UI tests.
+- Manually tested: approval approve, approval edit, and approval cancel in the running app.
+- Unverified: live PostgreSQL, live S3-compatible storage, and live Gemini consent flow.
+
+## Concurrency Limitation
+
+The browser service is one process-wide singleton. Concurrent tasks share it. One task closing the browser can affect another task.
+
 ## Technical Debt and Risks
 
 - `taskLifecycle.ts` is large and handles many responsibilities.

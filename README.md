@@ -11,7 +11,7 @@ BrowserMind combines AI planning, strict validation, task lifecycle management, 
 - Generate browser task plans with Gemini.
 - Validate plan actions, fields, risk levels, and approval flags.
 - Run tasks with Playwright.
-- Pause for approval on medium or high-risk actions.
+- Pause for approval on high-risk or explicitly marked actions.
 - Edit an approved value before execution.
 - Cancel a task or reject an approval.
 - Track progress, timeline, and results.
@@ -145,6 +145,13 @@ curl http://127.0.0.1:3000/api/health
 - URL validation blocks private hosts, localhost, metadata endpoints, credentials, and non-HTTP protocols.
 - High-risk steps require approval.
 
+## Capability Status
+
+- Implemented in source: plan generation, validation, Playwright execution, approval editing, cancellation, screenshots, replanning, limits, masking, JSON storage, PostgreSQL code path, and S3-compatible storage code path.
+- Automated tests: core task lifecycle, approval, replanning, security, browser, JSON storage, and client UI tests.
+- Manually tested: dashboard, plan, task run, failed-step detail, approval approve/edit, and approval cancel.
+- Unverified: live PostgreSQL, live S3-compatible storage, and live Gemini consent flow.
+
 ## Implemented Features
 
 - Plan generation and validation.
@@ -166,6 +173,7 @@ curl http://127.0.0.1:3000/api/health
 - The default Gemini model name may not be available in all environments.
 - Replanning depends on validated AI output.
 - The run route waits in a short polling loop while execution continues.
+- The browser service is a process-wide singleton, so concurrent tasks can interfere with each other and closing one task's browser can affect others.
 - The browser service is a process-wide singleton.
 - `taskLifecycle.ts` is large and handles many responsibilities.
 
