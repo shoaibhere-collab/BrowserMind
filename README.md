@@ -1,55 +1,65 @@
 # BrowserMind
 
-BrowserMind is a web app that runs browser tasks from a step-by-step plan. A user writes a task, reviews the generated plan, approves risky actions, and follows progress, logs, and results in the browser.
+BrowserMind is a TypeScript web application that turns a browser task into a validated step plan, runs it with Playwright, and requires approval for risky actions.
 
 ## Project Overview
 
-BrowserMind keeps the human in control. The plan is visible before execution. Risky actions pause for approval. Failed steps capture screenshots. The backend checks task limits and approval rules.
+BrowserMind combines AI planning, strict validation, task lifecycle management, browser automation, approval gates, artifact capture, and local or database-backed storage. The human reviews the plan before execution and can approve, edit, or reject risky actions.
 
 ## Key Features
 
-- Plan generation with validation and limits.
-- Execution of browser actions such as navigate, read, click, type, and screenshot.
-- Approval review for risky actions, with value editing and cancellation.
-- Progress, timeline, result summary, and artifact views.
-- Failed-step screenshot capture.
-- Replanning support with a configurable limit.
-- Local JSON storage by default, with PostgreSQL and S3-compatible options.
-- Theme toggle and responsive layout.
+- Generate browser task plans with Gemini.
+- Validate plan actions, fields, risk levels, and approval flags.
+- Run tasks with Playwright.
+- Pause for approval on medium or high-risk actions.
+- Edit an approved value before execution.
+- Cancel a task or reject an approval.
+- Track progress, timeline, and results.
+- Capture screenshots for normal and failed steps.
+- Replan once after a failed step using page state.
+- Enforce step, action, duration, and retry limits.
+- Mask secret-like values in previews and stored task text.
+- Store task history in JSON or PostgreSQL.
+- Store artifacts on local disk or S3-compatible storage.
 
 ## Architecture
 
 ```text
-Browser (React + Vite)
+React frontend (Vite)
   -> Express API
-  -> Task lifecycle, planner, executor, approval gate
-  -> Browser automation and artifact storage
-  -> JSON or PostgreSQL storage
+  -> Task lifecycle, planner, validator, executor
+  -> Playwright browser service
+  -> JSON, PostgreSQL, and artifact storage
 ```
 
-- `src/client`: React pages, components, and API client.
-- `src/server/routes`: HTTP and realtime task endpoints.
-- `src/server/services`: planning, validation, execution, storage, and consent.
-- `src/server/middleware`: error and not-found handling.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component responsibilities and data flow.
+
+## Tech Stack
+
+- React 18.3.1
+- Vite 6.0.5
+- Tailwind CSS 3.4.17
+- Express 4.21.2
+- TypeScript 5.7.2
+- Playwright 1.66.1
+- Vitest 2.1.8
+- `@google/genai` 3.12.0
+- PostgreSQL driver `pg` 8.23.1
+- AWS SDK for S3-compatible storage 3.1197.0
 
 ## How It Works
 
 1. The user enters a task.
-2. BrowserMind generates a validated plan.
-3. The user reviews and runs the plan.
-4. Risky steps pause for approval.
-5. The browser executor runs each step.
-6. Progress, logs, screenshots, and results are shown.
+2. The frontend may request a plan from `/api/ai/plan`.
+3. The backend builds a consent preview before sending data to Gemini.
+4. Gemini returns JSON.
+5. `taskPlanValidator` validates the plan.
+6. The frontend creates and runs the task.
+7. `TaskManager` enforces limits and approval gates.
+8. The executor runs Playwright actions.
+9. Results and artifacts are persisted.
 
-## Tech Stack
-
-- Frontend: React 19, Vite, Tailwind CSS, Motion.
-- Backend: Node.js, Express, TypeScript, tsx.
-- Browser automation: Playwright.
-- Storage: local JSON, PostgreSQL, S3-compatible providers.
-- Tests: Vitest.
-
-## Setup
+## Installation
 
 ```bash
 npm install
@@ -60,17 +70,23 @@ On Windows, use `copy .env.example .env`.
 
 ## Environment Variables
 
-See `.env.example`. Key values:
+See `.env.example`. Important values:
 
 - `PORT`: backend port. Default `3000`.
 - `NODE_ENV`: `development` or `production`.
 - `AUTH_TOKEN`: optional local API protection.
-- `STORAGE_PROVIDER`: `local` by default.
-- `DB_PROVIDER`: `json` for local development, `postgres` for production.
-- `DATABASE_URL`: PostgreSQL connection string.
+- `GEMINI_API_KEY`: Gemini API key.
+- `GEMINI_MODEL`: Gemini model. Default `gemini-3.5-flash-lite`.
+- `GEMINI_TIMEOUT_MS`: Gemini timeout. Default `60000`, maximum `120000`.
+- `STORAGE_PROVIDER`: `local` or S3-compatible provider.
+- `DB_PROVIDER`: `json` or `postgres`.
+- `DATABASE_URL` or `POSTGRES_URL`: PostgreSQL connection string.
+- `DATA_DIR` or `BROWSER_DATA_DIR`: local data directory.
 - `STORAGE_LOCAL_DIR`: local artifact directory.
-
-Cloud AI settings are listed but not implemented in this phase.
+- `BROWSER_NAVIGATION_TIMEOUT_MS`: navigation timeout. Default `30000`.
+- `BROWSER_ACTION_TIMEOUT_MS`: action timeout. Default `10000`.
+- `BROWSERMIND_TEST_MODE=1`: allows `data:` URLs. Intended for tests.
+- `BROWSERMIND_ALLOW_LOCALHOST=1`: allows localhost navigation. Use only for local testing.
 
 ## Run Commands
 
@@ -112,31 +128,50 @@ curl http://127.0.0.1:3000/api/health
 
 ## Approval Flow
 
-1. A task step can require approval.
+1. A step can require approval.
 2. Execution pauses at `waiting_approval`.
-3. The approval panel shows the action, target, risk, and value.
-4. A user can edit the value before approving.
+3. The approval panel shows action, target, risk, and value.
+4. A user can edit the value.
 5. Approval continues execution with the edited value.
 6. Rejection stops the task.
 
-## Security Boundaries
+## Security Considerations
 
 - Webpage content is treated as untrusted data.
 - Prompt context is JSON-stringified, not delimiter-escaped.
 - Backend logic enforces gates, limits, and approval rules.
-- Risky actions require explicit approval.
-- Rejection stops execution.
+- Gemini requests require explicit consent.
+- Secret-like values are masked in previews and stored task text.
+- URL validation blocks private hosts, localhost, metadata endpoints, credentials, and non-HTTP protocols.
+- High-risk steps require approval.
+
+## Implemented Features
+
+- Plan generation and validation.
+- Playwright execution for navigate, read, click, type, wait, and screenshot.
+- Approval review with value editing.
+- Failed-step screenshots.
+- Replanning with a limit of one attempt in the task route.
+- JSON and PostgreSQL task history.
+- Local and S3-compatible artifact storage.
+
+## Unverified Capabilities
+
+- Live PostgreSQL storage.
+- Cloud AI consent in a live browser session.
+- S3-compatible storage with real credentials.
 
 ## Limitations
 
-- Live PostgreSQL storage is not verified in this environment.
-- Cloud AI integration is not implemented.
-- Approval UI was verified with controlled test data.
+- The default Gemini model name may not be available in all environments.
 - Replanning depends on validated AI output.
+- The run route waits in a short polling loop while execution continues.
+- The browser service is a process-wide singleton.
+- `taskLifecycle.ts` is large and handles many responsibilities.
 
 ## Demo Walkthrough
 
-See `docs/DEMO_WALKTHROUGH.md` for safe local demo steps.
+See [docs/DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md) for safe local demo steps.
 
 ## Screenshots
 
