@@ -1,0 +1,81 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --background: 240 5% 96%;
+  --foreground: 240 6% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 6% 10%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 6% 10%;
+  --primary: 142 72% 36%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 5% 92%;
+  --secondary-foreground: 240 6% 10%;
+  --muted: 240 5% 93%;
+  --muted-foreground: 240 4% 42%;
+  --accent: 142 55% 94%;
+  --accent-foreground: 142 72% 24%;
+  --destructive: 0 70% 52%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 5% 86%;
+  --input: 240 5% 86%;
+  --ring: 142 72% 36%;
+  --radius: 0.625rem;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 240 6% 10%;
+  --sidebar-accent: 142 55% 94%;
+  --sidebar-accent-foreground: 142 72% 24%;
+  --sidebar-border: 240 5% 88%;
+  --sidebar-ring: 142 72% 36%;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: 240 3% 14%;
+  --foreground: 0 0% 96%;
+  --card: 240 2% 10%;
+  --card-foreground: 0 0% 96%;
+  --popover: 240 2% 10%;
+  --popover-foreground: 0 0% 96%;
+  --primary: 142 70% 48%;
+  --primary-foreground: 240 8% 6%;
+  --secondary: 240 2% 16%;
+  --secondary-foreground: 0 0% 96%;
+  --muted: 240 2% 16%;
+  --muted-foreground: 240 2% 62%;
+  --accent: 240 2% 18%;
+  --accent-foreground: 0 0% 96%;
+  --destructive: 0 65% 56%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 2% 19%;
+  --input: 240 2% 19%;
+  --ring: 142 70% 48%;
+  --sidebar: 240 2% 6%;
+  --sidebar-foreground: 0 0% 92%;
+  --sidebar-accent: 240 2% 13%;
+  --sidebar-accent-foreground: 0 0% 98%;
+  --sidebar-border: 240 2% 13%;
+  --sidebar-ring: 142 70% 48%;
+}
+
+body {
+  @apply m-0 min-h-screen bg-background text-foreground antialiased;
+}
+
+::selection {
+  @apply bg-primary/30;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
