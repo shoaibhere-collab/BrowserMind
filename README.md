@@ -47,6 +47,35 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for component responsibilities 
 - PostgreSQL driver `pg` 8.23.1
 - AWS SDK for S3-compatible storage 3.1197.0
 
+## Deployment
+
+Deployed URLs:
+
+- Frontend: https://browsermind-frontend.vercel.app
+- Worker: https://browsermind-worker.browsermind.workers.dev
+
+Worker routes: planning (`/api/plan`, `/api/plan/consent`, `/api/plan/consent/preview`), task and artifact APIs, and per-task WebSocket streams. The frontend calls the Vercel proxy for API calls; direct Worker calls require an `Authorization: Bearer <token>` header.
+
+## Verified Workflows
+
+- Natural-language task planning with Gemini, consent approval, task creation and run.
+- Navigation, read, click, type, wait, and screenshot steps in a live task.
+- Approval flow: task pauses at `waiting_approval`, approval decision resumes execution.
+- Cancellation, task snapshots, artifact capture and artifact retrieval.
+- Browser Run 429 handling with safe backoff and retry attempts.
+- WebSocket progress with reconnect and task snapshot recovery of missed events.
+- Frontend UI display of artifacts after refresh.
+
+## Security, Authentication and Approval Architecture
+
+- All task, run, approval, stream, and artifact routes enforce owner-scoped access and origin checks.
+- Plan consents use stateless signed HMAC tokens so they survive across Worker isolates.
+- Gemini data sharing requires explicit consent.
+- Steps with `requiresApproval: true` or high risk pause execution at `waiting_approval`.
+- Approval requests must match step index, action, and target; stale or mismatched requests are rejected.
+- URL validation blocks private hosts, localhost, metadata endpoints, credentials, and non-HTTP protocols.
+- Secret-like values are masked in previews and stored task text.
+
 ## How It Works
 
 1. The user enters a task.
@@ -147,10 +176,11 @@ curl http://127.0.0.1:3000/api/health
 
 ## Capability Status
 
+- Verified: plan generation, validation, navigation, read, click, type, wait, screenshot, approval approve/edit, cancellation, task snapshots, artifact capture and retrieval, WebSocket progress with reconnect, and browser Run 429 backoff.
 - Implemented in source: plan generation, validation, Playwright execution, approval editing, cancellation, screenshots, replanning, limits, masking, JSON storage, PostgreSQL code path, and S3-compatible storage code path.
-- Automated tests: core task lifecycle, approval, replanning, security, browser, JSON storage, and client UI tests.
-- Manually tested: dashboard, plan, task run, failed-step detail, approval approve/edit, and approval cancel.
+- Automated tests: core task lifecycle, approval, replanning, security, browser, JSON storage, client UI, task stream events, and worker tests.
 - Unverified: live PostgreSQL, live S3-compatible storage, and live Gemini consent flow.
+- Partially verified: click and type steps on arbitrary sites; locators must match actual page elements.
 
 ## Implemented Features
 

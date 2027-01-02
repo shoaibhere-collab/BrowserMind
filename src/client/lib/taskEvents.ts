@@ -68,22 +68,38 @@ function isTerminalStatus(status: TaskStatus): boolean {
   return status === 'done' || status === 'failed' || status === 'cancelled'
 }
 
+function toStreamLocation(value: string | undefined): TaskStreamLocation | null {
+  if (typeof value !== 'string' || !value.trim()) {
+    return null
+  }
+  try {
+    const parsed = new URL(value.trim())
+    if (parsed.protocol === 'https:' || parsed.protocol === 'wss:') {
+      return { protocol: 'https:', host: parsed.host }
+    }
+    if (parsed.protocol === 'http:' || parsed.protocol === 'ws:') {
+      return { protocol: 'http:', host: parsed.host }
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
 export function buildTaskStreamUrl(
   taskId: string,
   options: { location?: TaskStreamLocation; ticket?: string } = {}
 ): string {
-  const envBase = getApiBaseUrl()
-  let envLocation: TaskStreamLocation | null = null
-  if (envBase) {
-    try {
-      const parsed = new URL(envBase)
-      envLocation = { protocol: parsed.protocol, host: parsed.host }
-    } catch {
-      envLocation = null
-    }
-  }
+  const wsBase =
+    import.meta.env.VITE_WS_BASE_URL ??
+    import.meta.env.VITE_WS_URL
+  const wsLocation = toStreamLocation(
+    typeof wsBase === 'string' ? wsBase : undefined
+  )
+  const envLocation = toStreamLocation(getApiBaseUrl())
   const location =
     options.location ??
+    wsLocation ??
     envLocation ??
     (typeof window !== 'undefined'
       ? window.location

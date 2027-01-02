@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   applyTaskStreamEvent,
   buildTaskStreamUrl,
@@ -29,6 +29,19 @@ function event(partial: Partial<TaskStreamEvent>): TaskStreamEvent {
 }
 
 describe('task event client', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('uses the configured Worker WebSocket base URL', () => {
+    vi.stubEnv('VITE_WS_BASE_URL', 'https://worker.example')
+    expect(
+      buildTaskStreamUrl('task-1', { ticket: 'short-lived-ticket' })
+    ).toBe(
+      'wss://worker.example/api/tasks/task-1/stream?ticket=short-lived-ticket'
+    )
+  })
+
   it('builds a ticket stream URL for the current protocol', () => {
     expect(
       buildTaskStreamUrl('task 1', {

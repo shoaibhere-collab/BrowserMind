@@ -7,13 +7,38 @@ const { generateContentMock } = vi.hoisted(() => ({
   generateContentMock: vi.fn()
 }))
 
-vi.mock('@google/genai', () => ({
-  GoogleGenAI: vi.fn(() => ({
-    models: {
-      generateContent: generateContentMock
+vi.stubGlobal(
+  'fetch',
+  vi.fn(async (_url: unknown, init?: { signal?: AbortSignal }) => {
+    const signal = init?.signal
+    const mockPromise = Promise.resolve().then(() => generateContentMock())
+    let result: { text?: string } | undefined
+    if (signal) {
+      const abortPromise = new Promise<never>((_, reject) => {
+        if (signal.aborted) {
+          reject(new DOMException('Aborted', 'AbortError'))
+        }
+        signal.addEventListener(
+          'abort',
+          () => reject(new DOMException('Aborted', 'AbortError')),
+          { once: true }
+        )
+      })
+      result = (await Promise.race([mockPromise, abortPromise])) as
+        | { text?: string }
+        | undefined
+    } else {
+      result = (await mockPromise) as { text?: string } | undefined
     }
-  }))
-}))
+    const text = result?.text ?? ''
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text }] } }]
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  })
+)
 
 type TestResponse = { statusCode: number; body: string }
 

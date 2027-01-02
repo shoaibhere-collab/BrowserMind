@@ -4,6 +4,10 @@ import path from 'node:path'
 import net from 'node:net'
 import dns from 'node:dns/promises'
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright'
+import {
+  CloudflareBrowserRunPrototype,
+  readCloudflareBrowserRunConfig
+} from './cloudflareBrowserRun.js'
 
 export type BrowserLaunchOptions = {
   headless?: boolean
@@ -425,15 +429,61 @@ export class BrowserScreenshotError extends Error {
   }
 }
 
+export type BrowserProvider = 'local' | 'cloudflare'
+
+export type BrowserServiceOptions = {
+  provider?: BrowserProvider
+  cloudflarePrototype?: CloudflareBrowserRunPrototype
+  env?: NodeJS.ProcessEnv
+}
+
 export class BrowserService {
   private browser: Browser | null = null
+  readonly provider: BrowserProvider
+  private readonly cloudflare: CloudflareBrowserRunPrototype
+  private readonly env: NodeJS.ProcessEnv
+  private cloudflareLaunched = false
   private context: BrowserContext | null = null
   private launchPromise: Promise<Browser> | null = null
   private contextPromise: Promise<BrowserContext> | null = null
   private contextPromiseBrowser: Browser | null = null
   lastLaunchArgs: string[] = []
 
+  constructor(
+    providerOrOptions?: BrowserProvider | BrowserServiceOptions,
+    options?: { cloudflarePrototype?: CloudflareBrowserRunPrototype }
+  ) {
+    const resolvedOptions =
+      typeof providerOrOptions === 'string'
+        ? { provider: providerOrOptions, ...options }
+        : { ...providerOrOptions, ...options }
+
+    this.env = resolvedOptions.env ?? process.env
+    const requestedProvider =
+      resolvedOptions.provider ??
+      (this.env.BROWSER_PROVIDER === 'cloudflare' ? 'cloudflare' : 'local')
+    if (requestedProvider !== 'local' && requestedProvider !== 'cloudflare') {
+      throw new BrowserLaunchError(`Unsupported browser provider: ${requestedProvider}`)
+    }
+    this.provider = requestedProvider
+    this.cloudflare =
+      resolvedOptions.cloudflarePrototype ?? new CloudflareBrowserRunPrototype()
+  }
+
   async launch(options: BrowserLaunchOptions = {}): Promise<Browser> {
+    if (this.provider === 'cloudflare') {
+      if (this.cloudflareLaunched) {
+        return this.browser ?? (null as unknown as Browser)
+      }
+      if (!this.cloudflare.isConfigured(this.env)) {
+        throw new BrowserLaunchError(
+          'Cloudflare Browser Run is not configured. Set CF_ACCOUNT_ID and CF_API_TOKEN.'
+        )
+      }
+      this.cloudflareLaunched = true
+      return this.browser ?? (null as unknown as Browser)
+    }
+
     if (this.browser && !this.browser.isConnected()) {
       this.browser = null
       this.context = null
@@ -543,6 +593,11 @@ export class BrowserService {
   }
 
   async newPage(): Promise<Page> {
+    if (this.provider === 'cloudflare') {
+      await this.launch().catch(() => undefined)
+      return this.cloudflare.newPage(this.env)
+    }
+
     const browser = await this.launch()
     this.clearStaleContext()
 
@@ -1010,6 +1065,12 @@ export class BrowserService {
   }
 
   async close(): Promise<void> {
+    if (this.provider === 'cloudflare') {
+      this.cloudflareLaunched = false
+      await this.cloudflare.close().catch(() => undefined)
+      return
+    }
+
     if (this.launchPromise) {
       try {
         await this.launchPromise
@@ -1052,6 +1113,9 @@ export class BrowserService {
   }
 
   isLaunched(): boolean {
+    if (this.provider === 'cloudflare') {
+      return this.cloudflareLaunched
+    }
     return this.browser?.isConnected() === true
   }
 }
