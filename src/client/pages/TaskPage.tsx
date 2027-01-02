@@ -485,6 +485,11 @@ export function TaskPage() {
             {error}
           </p>
         ) : null}
+        {/rate limit|429/i.test(error ?? '') ? (
+          <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-600">
+            Browser service is rate-limited. Wait a moment, then retry the task.
+          </p>
+        ) : null}
       </Card>
 
       {consentPreview ? (

@@ -6,11 +6,19 @@ import { browserService } from '../services/browser.js'
 
 const { generateContentMock } = vi.hoisted(() => ({ generateContentMock: vi.fn() }))
 
-vi.mock('@google/genai', () => ({
-  GoogleGenAI: vi.fn(() => ({
-    models: { generateContent: generateContentMock }
-  }))
-}))
+vi.stubGlobal(
+  'fetch',
+  vi.fn(async () => {
+    const result = (await generateContentMock()) as { text?: string } | undefined
+    const text = result?.text ?? ''
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text }] } }]
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    )
+  })
+)
 
 const pageHtml = (title: string, body: string) =>
   `data:text/html,<html><head><title>${title}</title></head><body>${body}</body></html>`

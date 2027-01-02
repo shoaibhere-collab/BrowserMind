@@ -1,5 +1,3 @@
-import { GoogleGenAI } from '@google/genai'
-
 export type GeminiGenerationResult = {
   text: string
   model: string
@@ -147,40 +145,46 @@ export async function generateText(
 
   const model = getModel()
   const timeoutMs = getTimeoutMs()
-  // Keep SDK retries disabled; this module owns the single bounded retry.
-  const client = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      timeout: timeoutMs,
-      retryOptions: {
-        attempts: 1
-      }
-    }
-  })
+  const systemInstruction =
+    options.systemInstruction ?? DEFAULT_SYSTEM_INSTRUCTION
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    model
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`
+
+  const requestBody = {
+    contents: [{ parts: [{ text: prompt }] }],
+    systemInstruction: { parts: [{ text: systemInstruction }] }
+  }
 
   for (let attempt = 0; attempt < SDK_RETRY_ATTEMPTS; attempt++) {
-    let timeoutId: NodeJS.Timeout | undefined
-
-    const timeoutPromise = new Promise<never>((_resolve, reject) => {
-      timeoutId = setTimeout(() => {
-        reject(new GeminiProviderError('Gemini request timed out', 'timeout', 504))
-      }, timeoutMs)
-    })
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
     try {
-      const response = await Promise.race([
-        client.models.generateContent({
-          model,
-          contents: prompt,
-          config: {
-            systemInstruction:
-              options.systemInstruction ?? DEFAULT_SYSTEM_INSTRUCTION
-          }
-        }),
-        timeoutPromise
-      ])
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal
+      })
 
-      const text = response.text?.trim()
+      clearTimeout(timeoutId)
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        const httpError = new Error(errorText)
+        ;(httpError as { status?: number }).status = response.status
+        throw httpError
+      }
+
+      const data = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+      }
+      const text = data?.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text ?? '')
+        .join('')
+        .trim()
 
       if (!text) {
         throw new GeminiProviderError(
@@ -192,13 +196,19 @@ export async function generateText(
 
       return { text, model }
     } catch (error) {
-      if (timeoutId) {
-        clearTimeout(timeoutId)
+      clearTimeout(timeoutId)
+
+      if (error instanceof GeminiProviderError) {
+        throw error
       }
 
-      const classified = classifyGeminiError(error)
+      const aborted =
+        (error as { name?: string })?.name === 'AbortError' ||
+        controller.signal.aborted
+      const classified = aborted
+        ? { code: 'timeout' as const, statusCode: 504 }
+        : classifyGeminiError(error)
 
-      // Each failed attempt is logged before deciding whether to retry.
       logGeminiDiagnostic({
         attempt: attempt + 1,
         errorType: classified.code,
@@ -214,15 +224,12 @@ export async function generateText(
         await wait(RETRY_DELAY_MS)
         continue
       }
+
       throw new GeminiProviderError(
         messageForCode(classified.code),
         classified.code,
         classified.statusCode
       )
-    } finally {
-      if (timeoutId) {
-        clearTimeout(timeoutId)
-      }
     }
   }
 
