@@ -121,6 +121,7 @@ type LocatorLike = {
   waitFor(options: Record<string, unknown>): Promise<void>
   click(options?: Record<string, unknown>): Promise<void>
   fill(value: string, options?: Record<string, unknown>): Promise<void>
+  selectOption(value: string, options?: Record<string, unknown>): Promise<unknown>
   press(key: string, options?: Record<string, unknown>): Promise<void>
   innerText(options?: Record<string, unknown>): Promise<string>
   count(): Promise<number>
@@ -1418,9 +1419,18 @@ export class TaskHub {
           await locator.first().waitFor({ state: 'visible', timeout: timeoutMs })
           const count = await locator.count()
           if (count > 1) return { ok: false, error: `Element query matched ${count} elements` }
-          await locator.fill(value, { timeout: timeoutMs })
-          if (/search/i.test(`${target} ${value}`)) {
-            await locator.press('Enter', { timeout: timeoutMs }).catch(() => undefined)
+          let filled = false
+          try {
+            await locator.fill(value, { timeout: timeoutMs })
+            filled = true
+            if (/search/i.test(`${target} ${value}`)) {
+              await locator.press('Enter', { timeout: timeoutMs }).catch(() => undefined)
+            }
+          } catch {
+            filled = false
+          }
+          if (!filled) {
+            await locator.selectOption(value, { timeout: timeoutMs })
           }
           currentUrl = active.url()
           update({ browser, context, page: active, currentUrl })
