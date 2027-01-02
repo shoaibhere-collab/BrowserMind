@@ -1,5 +1,7 @@
 # BrowserMind
 
+**Live Demo:** https://browsermind-frontend.vercel.app
+
 BrowserMind is a TypeScript web application that turns a browser task into a validated step plan, runs it with Playwright, and requires approval for risky actions.
 
 ## Project Overview
